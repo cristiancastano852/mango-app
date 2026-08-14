@@ -3,8 +3,10 @@
 namespace App\Domain\TimeTracking\Actions;
 
 use App\Domain\Company\Models\SurchargeRule;
+use App\Domain\Employee\Enums\PayrollChargeCategory;
 use App\Domain\Employee\Models\Employee;
 use App\Domain\Employee\Models\EmployeeAdjustment;
+use App\Domain\Employee\Models\EmployeePayrollCharge;
 use App\Domain\Shared\Scopes\CompanyScope;
 use App\Domain\TimeTracking\Models\BreakEntry;
 use App\Domain\TimeTracking\Models\TimeEntry;
@@ -80,6 +82,7 @@ class GenerateEmployeeReport
         $adjustments = $this->getAdjustments($employeeId, $startDate, $endDate);
         $bonusTotal = array_sum(array_column(array_filter($adjustments, fn ($a) => $a['type'] === 'Bonus'), 'amount'));
         $deductionTotal = array_sum(array_column(array_filter($adjustments, fn ($a) => $a['type'] === 'Deduction'), 'amount'));
+        $payrollCharges = $this->getPayrollCharges($employee->company_id, $employeeId, $startDate, $endDate);
         $breaksByType = $includeBreaksByType
             ? $this->aggregateBreaksByType($employeeId, $startDate, $endDate)
             : [];
@@ -147,7 +150,14 @@ class GenerateEmployeeReport
             $deductedDays,
             (float) $employee->normal_day_value,
             $transportDeductionDayValue,
+            $payrollCharges['total'],
         );
+
+        $costSummary['payroll_charge_count'] = $payrollCharges['count'];
+        $costSummary['payroll_charge_product_purchase_total'] = $payrollCharges['product_purchase']['total'];
+        $costSummary['payroll_charge_product_purchase_count'] = $payrollCharges['product_purchase']['count'];
+        $costSummary['payroll_charge_loan_total'] = $payrollCharges['loan']['total'];
+        $costSummary['payroll_charge_loan_count'] = $payrollCharges['loan']['count'];
 
         return [
             'employee' => [
@@ -183,6 +193,7 @@ class GenerateEmployeeReport
             'breaks_by_type' => $breaksByType,
             'daily_breakdown' => $dailyBreakdown,
             'adjustments' => $adjustments,
+            'payroll_charges' => $payrollCharges['items'],
             'cost_summary' => $costSummary,
             'period' => [
                 'start' => $startDate->toDateString(),
@@ -358,6 +369,74 @@ class GenerateEmployeeReport
                 'note' => $adjustment->note,
             ])
             ->all();
+    }
+
+    /**
+     * @return array{
+     *     total: float,
+     *     count: int,
+     *     product_purchase: array{total: float, count: int},
+     *     loan: array{total: float, count: int},
+     *     items: array<int, array<string, mixed>>
+     * }
+     */
+    private function getPayrollCharges(int $companyId, int $employeeId, CarbonInterface $startDate, CarbonInterface $endDate): array
+    {
+        $baseQuery = EmployeePayrollCharge::withoutGlobalScopes([CompanyScope::class])
+            ->where('company_id', $companyId)
+            ->where('employee_id', $employeeId)
+            ->forBusinessPeriod($startDate->toDateString(), $endDate->toDateString());
+
+        $summary = (clone $baseQuery)
+            ->active()
+            ->select('category')
+            ->selectRaw('COUNT(*) as charge_count, COALESCE(SUM(amount), 0) as charge_total')
+            ->groupBy('category')
+            ->get()
+            ->keyBy(fn (EmployeePayrollCharge $charge): string => $charge->category->value);
+
+        $categorySummary = function (PayrollChargeCategory $category) use ($summary): array {
+            $row = $summary->get($category->value);
+
+            return [
+                'total' => round((float) ($row?->getAttribute('charge_total') ?? 0), 2),
+                'count' => (int) ($row?->getAttribute('charge_count') ?? 0),
+            ];
+        };
+
+        $productPurchase = $categorySummary(PayrollChargeCategory::ProductPurchase);
+        $loan = $categorySummary(PayrollChargeCategory::Loan);
+
+        $items = (clone $baseQuery)
+            ->with('voidedBy:id,name')
+            ->orderBy('business_date')
+            ->orderBy('occurred_at')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (EmployeePayrollCharge $charge): array => [
+                'public_uuid' => $charge->public_uuid,
+                'business_date' => $charge->business_date->toDateString(),
+                'occurred_at' => $charge->occurred_at->toIso8601String(),
+                'category' => $charge->category->value,
+                'amount' => (float) $charge->amount,
+                'description' => $charge->description,
+                'status' => $charge->status->value,
+                'voided_at' => $charge->voided_at?->toIso8601String(),
+                'void_reason' => $charge->void_reason,
+                'voided_by' => $charge->voidedBy ? [
+                    'id' => $charge->voidedBy->id,
+                    'name' => $charge->voidedBy->name,
+                ] : null,
+            ])
+            ->all();
+
+        return [
+            'total' => round($productPurchase['total'] + $loan['total'], 2),
+            'count' => $productPurchase['count'] + $loan['count'],
+            'product_purchase' => $productPurchase,
+            'loan' => $loan,
+            'items' => $items,
+        ];
     }
 
     /**

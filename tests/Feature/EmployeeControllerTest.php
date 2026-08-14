@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Domain\Company\Models\Company;
 use App\Domain\Company\Models\SurchargeRule;
 use App\Domain\Employee\Models\Employee;
+use App\Domain\Employee\Models\EmployeePayrollCharge;
 use App\Domain\Organization\Models\Department;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -387,6 +388,24 @@ class EmployeeControllerTest extends TestCase
         $response = $this->actingAs($this->adminUser)->delete(route('employees.destroy', $this->employee));
 
         $response->assertRedirect(route('employees.index'));
+    }
+
+    public function test_admin_cannot_delete_employee_with_payroll_charge_history(): void
+    {
+        $charge = EmployeePayrollCharge::factory()->forEmployee($this->employee)->voided()->create();
+
+        $response = $this->actingAs($this->adminUser)->delete(route('employees.destroy', $this->employee));
+
+        $response->assertSessionHasErrors('employee');
+        $this->assertDatabaseHas('employees', ['id' => $this->employee->id]);
+        $this->assertDatabaseHas('users', [
+            'id' => $this->employeeUser->id,
+            'is_active' => true,
+        ]);
+        $this->assertDatabaseHas('employee_payroll_charges', [
+            'id' => $charge->id,
+            'status' => 'Voided',
+        ]);
     }
 
     public function test_admin_cannot_update_salary_of_employee_from_another_company(): void

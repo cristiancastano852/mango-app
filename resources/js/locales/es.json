@@ -482,7 +482,8 @@
             "bonus": "Bonificación",
             "deduction": "Deducción",
             "final_pay": "Total a pagar",
-            "day_deduction": "Descuento por días"
+            "day_deduction": "Descuento por días",
+            "negative_final_warning": "Las deducciones superan el neto: el total a pagar es cero o negativo."
         },
         "overtime_payment": {
             "label": "Pagar horas extra",
@@ -508,7 +509,7 @@
         },
         "adjustments": {
             "title": "Ajustes del periodo",
-            "description": "Bonificaciones y préstamos/adelantos para este periodo; se aplican después del neto a pagar.",
+            "description": "Bonificaciones y deducciones manuales para este periodo; se aplican después del neto a pagar.",
             "empty": "Sin ajustes en este periodo.",
             "add": "Agregar ajuste",
             "type": "Tipo",
@@ -524,6 +525,25 @@
             "empty_hint": "Valor por día: {value}",
             "breakdown": "Por día: salario {salary} + auxilio {transport}",
             "negative_warning": "El descuento supera el neto: el total a pagar quedó en cero o negativo."
+        },
+        "payroll_charges": {
+            "title": "Movimientos del periodo",
+            "description": "Compras y préstamos registrados desde el quiosco, incluidos los anulados para auditoría.",
+            "show": "Ver {count} movimientos",
+            "hide": "Ocultar movimientos",
+            "summary": "Compras y préstamos ({count})",
+            "breakdown": "Productos: {products} · {productTotal} · Préstamos: {loans} · {loanTotal}",
+            "product": "Compra de producto",
+            "loan": "Préstamo/adelanto",
+            "active": "Activo",
+            "voided": "Anulado",
+            "no_description": "Sin detalle",
+            "void_reason": "Motivo",
+            "void_action": "Anular movimiento",
+            "void_title": "Anular compra o préstamo",
+            "void_description": "El movimiento conservará su auditoría y dejará de descontarse de la nómina.",
+            "reason": "Motivo de la anulación",
+            "confirm_void": "Confirmar anulación"
         }
     },
     "settings": {
@@ -577,15 +597,20 @@
     },
     "kiosk": {
         "head_title": "Kiosko - {company}",
+        "attendance": "Registro de asistencia",
+        "document_prompt": "Ingresa tu",
         "enter_document": "Ingresa tu número de documento",
         "document_placeholder": "Ej. 1234567890",
         "continue": "Continuar",
+        "verifying": "Verificando...",
+        "hello": "¡Hola!",
         "greeting": "¡Hola, {name}!",
         "status": {
             "idle": "No has iniciado tu jornada",
             "working": "Trabajando desde las {time}",
             "on_break": "En pausa desde las {time}",
-            "done": "Jornada finalizada a las {time}"
+            "done": "Jornada finalizada a las {time}",
+            "no_records": "Sin registros de hoy"
         },
         "actions": {
             "clock_in": "Iniciar jornada",
@@ -594,19 +619,92 @@
             "end_break": "Finalizar pausa"
         },
         "confirmation": {
-            "clock_in": "¡Bienvenid@, {name}!",
+            "clock_in": "¡Qué bueno verte, {name}!",
             "clock_out": "¡Hasta pronto, {name}!",
             "break_start": "Disfruta tu descanso, {name}",
-            "break_end": "¡Bienvenid@ de vuelta, {name}!",
+            "break_end": "¡Qué bueno tenerte de vuelta, {name}!",
             "time_label": "Registrado a las",
             "reset": "Nuevo registro",
-            "returning_in": "Regresando en {n}..."
+            "returning_in": "Regresando en {n}...",
+            "titles": {
+                "clock_in": "¡Qué bueno verte!",
+                "clock_out": "¡Hasta pronto!",
+                "break_start": "¡Buen descanso!",
+                "break_end": "¡De vuelta al trabajo!",
+                "payroll_charge": "¡Registro exitoso!",
+                "done": "¡Listo!"
+            },
+            "subtitles": {
+                "clock_in": "Jornada iniciada",
+                "clock_out": "Jornada finalizada",
+                "break_start": "Pausa iniciada",
+                "break_end": "Pausa finalizada",
+                "payroll_charge": "Se registró un descuento por {amount}",
+                "done": "Acción registrada"
+            }
         },
         "today": {
             "entry_time": "Entrada:",
             "break_active": "Pausa activa:"
         },
-        "document_number": "Número de documento"
+        "document_number": "Número de documento",
+        "summary": {
+            "net_hours": "Horas netas",
+            "gross_hours": "Horas brutas",
+            "breaks": "Pausas"
+        },
+        "timeline": {
+            "entry": "Entrada",
+            "exit": "Salida",
+            "break": "Pausa",
+            "in_progress": "en curso"
+        },
+        "break_question": "¿Vas a tomar un descanso?",
+        "finish_question": "¿Terminaste?",
+        "shift_completed": "Tu jornada de hoy ya fue registrada. ¡Hasta mañana!",
+        "other_records": "Otros registros",
+        "another_document": "Ingresar otro documento",
+        "clock_out_modal": {
+            "title": "¿Finalizar tu jornada?",
+            "entry": "Entrada",
+            "worked": "Trabajado",
+            "back": "No, volver",
+            "confirm": "Sí, finalizar"
+        },
+        "payroll_charge": {
+            "action": "Registrar compra o préstamo",
+            "action_hint": "Se descontará en esta quincena",
+            "eyebrow": "Compra o préstamo",
+            "choose_category": "¿Qué quieres registrar?",
+            "choose_category_hint": "Elige una opción. Podrás revisar todo antes de confirmar.",
+            "categories": {
+                "ProductPurchase": "Compra de producto",
+                "Loan": "Préstamo/adelanto"
+            },
+            "category_hints": {
+                "ProductPurchase": "Comidas, bebidas u otros productos",
+                "Loan": "Dinero recibido para descontar completo"
+            },
+            "enter_amount": "Ingresa el monto",
+            "amount_label": "Escribe el valor en pesos",
+            "amount_placeholder": "Ej. 20.000",
+            "amount_in_pesos": "{amount} pesos",
+            "currency_name": "pesos",
+            "detail": "Agrega un detalle",
+            "optional": "Opcional",
+            "detail_placeholder": "Ej. almuerzo, bebidas o motivo del préstamo",
+            "review": "Revisar movimiento",
+            "review_eyebrow": "Revisa antes de confirmar",
+            "confirm_title": "¿Todo está correcto?",
+            "employee": "Trabajadora",
+            "category": "Tipo",
+            "period": "Se descontará en",
+            "period_value": "{start} al {end} de {month}",
+            "confirm_button": "Registrar {amount}",
+            "recording": "Registrando...",
+            "edit": "Editar información",
+            "not_recorded": "No se registró ningún descuento. Revisa la información e intenta de nuevo."
+        }
     },
     "time_entries": {
         "breadcrumb": "Registros",

@@ -6,6 +6,7 @@ use App\Domain\Company\Models\Company;
 use App\Domain\Company\Models\SurchargeRule;
 use App\Domain\Employee\Models\Employee;
 use App\Domain\Employee\Models\EmployeeAdjustment;
+use App\Domain\Employee\Models\EmployeePayrollCharge;
 use App\Domain\TimeTracking\Actions\GenerateEmployeeReport;
 use App\Domain\TimeTracking\Models\BreakEntry;
 use App\Domain\TimeTracking\Models\BreakType;
@@ -1107,6 +1108,70 @@ class GenerateEmployeeReportTest extends TestCase
         $this->assertEquals(0.0, $result['cost_summary']['bonus_total']);
         $this->assertEquals($result['cost_summary']['net_pay'], $result['cost_summary']['final_pay']);
         $this->assertCount(0, $result['adjustments']);
+    }
+
+    public function test_report_aggregates_active_payroll_charges_and_keeps_voided_audit(): void
+    {
+        EmployeePayrollCharge::factory()->forEmployee($this->employee)->productPurchase()->create([
+            'business_date' => '2026-03-01',
+            'amount' => 25000,
+        ]);
+        EmployeePayrollCharge::factory()->forEmployee($this->employee)->loan()->create([
+            'business_date' => '2026-03-15',
+            'amount' => 100000,
+        ]);
+        $voidedCharge = EmployeePayrollCharge::factory()->forEmployee($this->employee)->loan()->voided()->create([
+            'business_date' => '2026-03-10',
+            'amount' => 300000,
+        ]);
+        EmployeePayrollCharge::factory()->forEmployee($this->employee)->create([
+            'business_date' => '2026-03-16',
+            'amount' => 500000,
+        ]);
+
+        $otherCompany = Company::create(['name' => 'Other', 'slug' => 'other-payroll']);
+        $otherEmployee = Employee::factory()->create(['company_id' => $otherCompany->id]);
+        EmployeePayrollCharge::factory()->forEmployee($otherEmployee)->create([
+            'business_date' => '2026-03-05',
+            'amount' => 900000,
+        ]);
+
+        $result = $this->action->execute(
+            $this->employee->id,
+            Carbon::parse('2026-03-01'),
+            Carbon::parse('2026-03-15'),
+        );
+
+        $cost = $result['cost_summary'];
+        $this->assertEquals(125000.0, $cost['payroll_charge_total']);
+        $this->assertSame(2, $cost['payroll_charge_count']);
+        $this->assertEquals(25000.0, $cost['payroll_charge_product_purchase_total']);
+        $this->assertSame(1, $cost['payroll_charge_product_purchase_count']);
+        $this->assertEquals(100000.0, $cost['payroll_charge_loan_total']);
+        $this->assertSame(1, $cost['payroll_charge_loan_count']);
+        $this->assertEquals($cost['net_pay'] - 125000.0, $cost['final_pay']);
+        $this->assertCount(3, $result['payroll_charges']);
+        $voidedItem = collect($result['payroll_charges'])->firstWhere('public_uuid', $voidedCharge->public_uuid);
+        $this->assertSame('Voided', $voidedItem['status']);
+    }
+
+    public function test_hourly_report_without_shifts_exposes_charge_and_negative_final_pay(): void
+    {
+        EmployeePayrollCharge::factory()->forEmployee($this->employee)->loan()->create([
+            'business_date' => '2026-03-08',
+            'amount' => 100000,
+        ]);
+
+        $result = $this->action->execute(
+            $this->employee->id,
+            Carbon::parse('2026-03-01'),
+            Carbon::parse('2026-03-15'),
+        );
+
+        $this->assertSame(0, $result['totals']['days_worked']);
+        $this->assertCount(1, $result['payroll_charges']);
+        $this->assertEquals(100000.0, $result['cost_summary']['payroll_charge_total']);
+        $this->assertEquals(-100000.0, $result['cost_summary']['final_pay']);
     }
 
     private function setCompanyTransportAllowance(float $value): void

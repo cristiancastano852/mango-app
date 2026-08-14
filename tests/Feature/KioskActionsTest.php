@@ -8,6 +8,7 @@ use App\Domain\TimeTracking\Models\BreakType;
 use App\Domain\TimeTracking\Models\TimeEntry;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -66,6 +67,8 @@ class KioskActionsTest extends TestCase
         return $this->withSession(array_merge([
             'kiosk_employee_id' => $this->employee->id,
             'kiosk_company_id' => $this->company->id,
+            'kiosk_verified_at' => now()->timestamp,
+            'kiosk_payroll_charge_submission_uuid' => (string) Str::uuid(),
         ], $extra));
     }
 
@@ -88,6 +91,8 @@ class KioskActionsTest extends TestCase
             ->post($this->tenantUrl('kiosk.clock-in'));
 
         $this->assertNull(session('kiosk_employee_id'));
+        $this->assertNull(session('kiosk_verified_at'));
+        $this->assertNull(session('kiosk_payroll_charge_submission_uuid'));
     }
 
     public function test_clock_out_registers_exit_and_redirects(): void

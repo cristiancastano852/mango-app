@@ -4,8 +4,10 @@ namespace App\Models;
 
 use App\Domain\Company\Models\Company;
 use App\Domain\Employee\Models\Employee;
+use App\Domain\Employee\Models\EmployeePayrollCharge;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -52,6 +54,11 @@ class User extends Authenticatable
     public function employee(): HasOne
     {
         return $this->hasOne(Employee::class);
+    }
+
+    public function voidedPayrollCharges(): HasMany
+    {
+        return $this->hasMany(EmployeePayrollCharge::class, 'voided_by');
     }
 
     public function isSuperAdmin(): bool

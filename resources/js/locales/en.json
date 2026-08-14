@@ -482,7 +482,8 @@
             "bonus": "Bonus",
             "deduction": "Deduction",
             "final_pay": "Total to pay",
-            "day_deduction": "Day deduction"
+            "day_deduction": "Day deduction",
+            "negative_final_warning": "Deductions exceed net pay: total pay is zero or negative."
         },
         "overtime_payment": {
             "label": "Pay overtime",
@@ -508,7 +509,7 @@
         },
         "adjustments": {
             "title": "Period adjustments",
-            "description": "Bonuses and loans/advances for this period; applied after net pay.",
+            "description": "Manual bonuses and deductions for this period; applied after net pay.",
             "empty": "No adjustments for this period.",
             "add": "Add adjustment",
             "type": "Type",
@@ -524,6 +525,25 @@
             "empty_hint": "Value per day: {value}",
             "breakdown": "Per day: salary {salary} + allowance {transport}",
             "negative_warning": "The deduction exceeds net pay: the total to pay is zero or negative."
+        },
+        "payroll_charges": {
+            "title": "Period movements",
+            "description": "Purchases and loans recorded at the kiosk, including voided movements for audit.",
+            "show": "View {count} movements",
+            "hide": "Hide movements",
+            "summary": "Purchases and loans ({count})",
+            "breakdown": "Products: {products} · {productTotal} · Loans: {loans} · {loanTotal}",
+            "product": "Product purchase",
+            "loan": "Loan/advance",
+            "active": "Active",
+            "voided": "Voided",
+            "no_description": "No details",
+            "void_reason": "Reason",
+            "void_action": "Void movement",
+            "void_title": "Void purchase or loan",
+            "void_description": "The movement will retain its audit trail and stop being deducted from payroll.",
+            "reason": "Void reason",
+            "confirm_void": "Confirm void"
         }
     },
     "settings": {
@@ -577,15 +597,20 @@
     },
     "kiosk": {
         "head_title": "Kiosk - {company}",
+        "attendance": "Attendance entry",
+        "document_prompt": "Enter your",
         "enter_document": "Enter your document number",
         "document_placeholder": "e.g. 1234567890",
         "continue": "Continue",
+        "verifying": "Verifying...",
+        "hello": "Hello!",
         "greeting": "Hello, {name}!",
         "status": {
             "idle": "You haven't started your shift",
             "working": "Working since {time}",
             "on_break": "On break since {time}",
-            "done": "Shift ended at {time}"
+            "done": "Shift ended at {time}",
+            "no_records": "No entries today"
         },
         "actions": {
             "clock_in": "Start shift",
@@ -600,13 +625,86 @@
             "break_end": "Welcome back, {name}!",
             "time_label": "Recorded at",
             "reset": "New entry",
-            "returning_in": "Returning in {n}..."
+            "returning_in": "Returning in {n}...",
+            "titles": {
+                "clock_in": "Welcome!",
+                "clock_out": "See you soon!",
+                "break_start": "Enjoy your break!",
+                "break_end": "Back to work!",
+                "payroll_charge": "Entry recorded successfully!",
+                "done": "Done!"
+            },
+            "subtitles": {
+                "clock_in": "Shift started",
+                "clock_out": "Shift ended",
+                "break_start": "Break started",
+                "break_end": "Break ended",
+                "payroll_charge": "A deduction of {amount} was recorded",
+                "done": "Action recorded"
+            }
         },
         "today": {
             "entry_time": "Clock in:",
             "break_active": "Active break:"
         },
-        "document_number": "Document number"
+        "document_number": "Document number",
+        "summary": {
+            "net_hours": "Net hours",
+            "gross_hours": "Gross hours",
+            "breaks": "Breaks"
+        },
+        "timeline": {
+            "entry": "Clock in",
+            "exit": "Clock out",
+            "break": "Break",
+            "in_progress": "in progress"
+        },
+        "break_question": "Taking a break?",
+        "finish_question": "Finished?",
+        "shift_completed": "Today's shift is already recorded. See you tomorrow!",
+        "other_records": "Other entries",
+        "another_document": "Enter another document",
+        "clock_out_modal": {
+            "title": "End your shift?",
+            "entry": "Clock in",
+            "worked": "Worked",
+            "back": "No, go back",
+            "confirm": "Yes, end shift"
+        },
+        "payroll_charge": {
+            "action": "Record purchase or loan",
+            "action_hint": "It will be deducted this pay period",
+            "eyebrow": "Purchase or loan",
+            "choose_category": "What do you want to record?",
+            "choose_category_hint": "Choose an option. You can review everything before confirming.",
+            "categories": {
+                "ProductPurchase": "Product purchase",
+                "Loan": "Loan/advance"
+            },
+            "category_hints": {
+                "ProductPurchase": "Meals, drinks, or other products",
+                "Loan": "Money received and deducted in full"
+            },
+            "enter_amount": "Enter the amount",
+            "amount_label": "Enter the value in pesos",
+            "amount_placeholder": "e.g. 20,000",
+            "amount_in_pesos": "{amount} pesos",
+            "currency_name": "pesos",
+            "detail": "Add details",
+            "optional": "Optional",
+            "detail_placeholder": "e.g. lunch, drinks, or reason for the loan",
+            "review": "Review movement",
+            "review_eyebrow": "Review before confirming",
+            "confirm_title": "Is everything correct?",
+            "employee": "Employee",
+            "category": "Type",
+            "period": "Deducted in",
+            "period_value": "{month} {start} to {end}",
+            "confirm_button": "Record {amount}",
+            "recording": "Recording...",
+            "edit": "Edit information",
+            "not_recorded": "No deduction was recorded. Review the information and try again."
+        }
     },
     "time_entries": {
         "breadcrumb": "Time Entries",

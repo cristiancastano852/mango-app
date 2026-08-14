@@ -47,8 +47,9 @@ class CalculateReportCosts
      * @param  array{bonus_total?: float, deduction_total?: float}  $adjustments  Ajustes de nómina del periodo aplicados
      *                                                                            DESPUÉS del neto: `final_pay = net_pay +
      *                                                                            bonus_total − deduction_total`. No afectan el IBC.
+     * @param  float  $payrollChargeTotal  Compras y préstamos activos del quiosco aplicados después del neto.
      */
-    public function execute(float $hourlyRate, array $hourTotals, SurchargeRule $rules, bool $payOvertime = true, string $salaryType = 'hourly', float $baseSalary = 0.0, float $transportAllowance = 0.0, array $dominical = [], array $holiday = [], array $socialSecurity = [], array $adjustments = [], ?float $overtimePayableHours = null, ?array $nightWindowHours = null, int $deductedDays = 0, float $deductionDayValue = 0.0, float $transportDeductionDayValue = 0.0): array
+    public function execute(float $hourlyRate, array $hourTotals, SurchargeRule $rules, bool $payOvertime = true, string $salaryType = 'hourly', float $baseSalary = 0.0, float $transportAllowance = 0.0, array $dominical = [], array $holiday = [], array $socialSecurity = [], array $adjustments = [], ?float $overtimePayableHours = null, ?array $nightWindowHours = null, int $deductedDays = 0, float $deductionDayValue = 0.0, float $transportDeductionDayValue = 0.0, float $payrollChargeTotal = 0.0): array
     {
         $h = fn (string $key): float => (float) ($hourTotals[$key] ?? 0);
 
@@ -297,8 +298,9 @@ class CalculateReportCosts
         $salaryDayDeduction = round($deductedDays * $salaryDeductionDayValue, 2);
         $transportDayDeduction = round($deductedDays * $transportDeductionDayValue, 2);
         $dayDeduction = round($salaryDayDeduction + $transportDayDeduction, 2);
+        $payrollChargeTotal = round(max(0.0, $payrollChargeTotal), 2);
 
-        $finalPay = round($netPay + $bonusTotal - $deductionTotal - $dayDeduction, 2);
+        $finalPay = round($netPay + $bonusTotal - $deductionTotal - $dayDeduction - $payrollChargeTotal, 2);
 
         $otCompensated = ! $payOvertime;
 
@@ -342,6 +344,7 @@ class CalculateReportCosts
             'salary_day_deduction' => $salaryDayDeduction,
             'transport_day_deduction' => $transportDayDeduction,
             'day_deduction' => $dayDeduction,
+            'payroll_charge_total' => $payrollChargeTotal,
             'final_pay' => $finalPay,
             'salary_type' => $salaryType,
             'pay_overtime' => $payOvertime,

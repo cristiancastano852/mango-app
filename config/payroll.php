@@ -60,6 +60,17 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Límite por cargo registrado desde el quiosco
+    |--------------------------------------------------------------------------
+    |
+    | Monto máximo en COP que una trabajadora puede registrar por operación
+    | como compra de producto o préstamo desde el quiosco compartido.
+    |
+    */
+    'kiosk_charge_max_amount' => (int) env('PAYROLL_KIOSK_CHARGE_MAX_AMOUNT', 2_000_000),
+
+    /*
+    |--------------------------------------------------------------------------
     | Seguridad social — aporte a cargo del empleado
     |--------------------------------------------------------------------------
     |
