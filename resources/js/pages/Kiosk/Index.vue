@@ -334,6 +334,14 @@ const formattedActiveBreak = computed(() => {
     );
 });
 
+const formattedClockOut = computed(() => {
+    if (!props.todayEntry?.clock_out) return null;
+    return new Date(props.todayEntry.clock_out).toLocaleTimeString(
+        locale.value,
+        { hour: '2-digit', minute: '2-digit' },
+    );
+});
+
 const workedTime = computed(() => {
     if (!props.todayEntry?.clock_in) return '—';
     const minutes = Math.max(
@@ -570,12 +578,7 @@ const progressWidth = computed(() => `${((5 - countdown.value) / 5) * 100}%`);
                             ✓
                             {{
                                 t('kiosk.status.done', {
-                                    time: new Date(
-                                        todayEntry.clock_out!,
-                                    ).toLocaleTimeString(locale, {
-                                        hour: '2-digit',
-                                        minute: '2-digit',
-                                    }),
+                                    time: formattedClockOut,
                                 })
                             }}
                         </div>
