@@ -48,7 +48,7 @@ class CalculateReportCosts
      *                                                                            DESPUÉS del neto: `final_pay = net_pay +
      *                                                                            bonus_total − deduction_total`. No afectan el IBC.
      */
-    public function execute(float $hourlyRate, array $hourTotals, SurchargeRule $rules, bool $payOvertime = true, string $salaryType = 'hourly', float $baseSalary = 0.0, float $transportAllowance = 0.0, array $dominical = [], array $holiday = [], array $socialSecurity = [], array $adjustments = [], ?float $overtimePayableHours = null, ?array $nightWindowHours = null, int $deductedDays = 0, float $deductionDayValue = 0.0): array
+    public function execute(float $hourlyRate, array $hourTotals, SurchargeRule $rules, bool $payOvertime = true, string $salaryType = 'hourly', float $baseSalary = 0.0, float $transportAllowance = 0.0, array $dominical = [], array $holiday = [], array $socialSecurity = [], array $adjustments = [], ?float $overtimePayableHours = null, ?array $nightWindowHours = null, int $deductedDays = 0, float $deductionDayValue = 0.0, float $transportDeductionDayValue = 0.0): array
     {
         $h = fn (string $key): float => (float) ($hourTotals[$key] ?? 0);
 
@@ -289,10 +289,14 @@ class CalculateReportCosts
         $bonusTotal = round((float) ($adjustments['bonus_total'] ?? 0), 2);
         $deductionTotal = round((float) ($adjustments['deduction_total'] ?? 0), 2);
 
-        // --- Descuento por días de ausencia: resta plana post-neto (no toca el IBC). El valor por
-        // día es `normal_day_value` del empleado. Los días negativos se normalizan a 0. ---
+        // --- Descuento por días de ausencia: resta plana post-neto (no toca el IBC). ---
         $deductedDays = max(0, $deductedDays);
-        $dayDeduction = round($deductedDays * $deductionDayValue, 2);
+        $salaryDeductionDayValue = round($deductionDayValue, 2);
+        $transportDeductionDayValue = round($transportDeductionDayValue, 2);
+        $combinedDeductionDayValue = round($salaryDeductionDayValue + $transportDeductionDayValue, 2);
+        $salaryDayDeduction = round($deductedDays * $salaryDeductionDayValue, 2);
+        $transportDayDeduction = round($deductedDays * $transportDeductionDayValue, 2);
+        $dayDeduction = round($salaryDayDeduction + $transportDayDeduction, 2);
 
         $finalPay = round($netPay + $bonusTotal - $deductionTotal - $dayDeduction, 2);
 
@@ -332,7 +336,11 @@ class CalculateReportCosts
             'bonus_total' => $bonusTotal,
             'deduction_total' => $deductionTotal,
             'deducted_days' => $deductedDays,
-            'day_deduction_value' => round($deductionDayValue, 2),
+            'salary_day_deduction_value' => $salaryDeductionDayValue,
+            'transport_day_deduction_value' => $transportDeductionDayValue,
+            'day_deduction_value' => $combinedDeductionDayValue,
+            'salary_day_deduction' => $salaryDayDeduction,
+            'transport_day_deduction' => $transportDayDeduction,
             'day_deduction' => $dayDeduction,
             'final_pay' => $finalPay,
             'salary_type' => $salaryType,

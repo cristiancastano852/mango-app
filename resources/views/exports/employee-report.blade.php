@@ -324,7 +324,12 @@
                     @endforelse
                     @if($deductedDays > 0)
                     <tr>
-                        <td colspan="3">Descuento por días ({{ $deductedDays }} × ${{ number_format($report['cost_summary']['day_deduction_value'], 0, ',', '.') }})</td>
+                        <td colspan="3">
+                            Descuento por días ({{ $deductedDays }} × ${{ number_format($report['cost_summary']['day_deduction_value'], 0, ',', '.') }})
+                            @if(($report['cost_summary']['transport_day_deduction_value'] ?? 0) > 0)
+                                <br><span style="font-size: 9px; color: #6b7280;">Por día: salario ${{ number_format($report['cost_summary']['salary_day_deduction_value'], 0, ',', '.') }} + auxilio ${{ number_format($report['cost_summary']['transport_day_deduction_value'], 0, ',', '.') }}</span>
+                            @endif
+                        </td>
                         <td class="text-right">-${{ number_format($report['cost_summary']['day_deduction'], 0, ',', '.') }}</td>
                     </tr>
                     @endif

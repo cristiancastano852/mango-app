@@ -924,6 +924,30 @@ class CalculateReportCostsTest extends TestCase
         $this->assertEquals(4000.0, $result['pension_deduction']);
     }
 
+    public function test_day_deduction_includes_transport_allowance_without_touching_ibc(): void
+    {
+        $result = $this->calculator->execute(8000, [], $this->rules,
+            salaryType: 'monthly',
+            baseSalary: 875452.5,
+            transportAllowance: 124547.5,
+            socialSecurity: self::SS,
+            deductedDays: 1,
+            deductionDayValue: 58363.0,
+            transportDeductionDayValue: 8303.17,
+        );
+
+        $this->assertEquals(58363.0, $result['salary_day_deduction_value']);
+        $this->assertEquals(8303.17, $result['transport_day_deduction_value']);
+        $this->assertEquals(66666.17, $result['day_deduction_value']);
+        $this->assertEquals(58363.0, $result['salary_day_deduction']);
+        $this->assertEquals(8303.17, $result['transport_day_deduction']);
+        $this->assertEquals(66666.17, $result['day_deduction']);
+        $this->assertEquals(875452.5, $result['social_security_base']);
+        $this->assertEquals(35018.1, $result['health_deduction']);
+        $this->assertEquals(35018.1, $result['pension_deduction']);
+        $this->assertEquals($result['net_pay'] - 66666.17, $result['final_pay']);
+    }
+
     public function test_zero_days_has_no_deduction(): void
     {
         $result = $this->calculator->execute(10000, [

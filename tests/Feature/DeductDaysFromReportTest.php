@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Domain\Company\Models\Company;
 use App\Domain\Company\Models\DayDeductionDecision;
+use App\Domain\Company\Models\SurchargeRule;
 use App\Domain\Employee\Models\Employee;
 use App\Domain\TimeTracking\Actions\GenerateEmployeeReport;
 use App\Domain\TimeTracking\Models\TimeEntry;
@@ -168,6 +169,38 @@ class DeductDaysFromReportTest extends TestCase
         $this->assertArrayHasKey($label, $rows->all());
         $this->assertEquals(-100000.0, $rows[$label][3]);
         $this->assertEquals($report['cost_summary']['final_pay'], $rows['TOTAL A PAGAR'][3]);
+    }
+
+    public function test_exports_include_combined_daily_deduction_breakdown(): void
+    {
+        SurchargeRule::withoutGlobalScopes()
+            ->where('company_id', $this->company->id)
+            ->update(['transport_allowance' => 249095]);
+        $this->employee->update([
+            'salary_type' => 'monthly',
+            'monthly_base_salary' => 1750905,
+            'receives_transport_allowance' => true,
+            'normal_day_value' => 58363,
+        ]);
+
+        $report = app(GenerateEmployeeReport::class)->execute(
+            $this->employee->id,
+            now()->startOfMonth(),
+            now()->endOfMonth(),
+            deductedDays: 1,
+        );
+
+        $rows = collect((new EmployeeReportExport($report))->sheets()[0]->array())
+            ->keyBy(fn ($row) => $row[0] ?? '');
+        $label = 'Descuento por días (1 × 66666.17; salario 58363 + auxilio 8303.17)';
+
+        $this->assertArrayHasKey($label, $rows->all());
+        $this->assertEquals(-66666.17, $rows[$label][3]);
+
+        $html = view('exports.employee-report', ['report' => $report])->render();
+
+        $this->assertStringContainsString('Descuento por días (1 × $66.666)', $html);
+        $this->assertStringContainsString('Por día: salario $58.363 + auxilio $8.303', $html);
     }
 
     public function test_negative_days_do_not_deduct(): void

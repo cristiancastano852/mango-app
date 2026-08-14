@@ -864,6 +864,93 @@ class GenerateEmployeeReportTest extends TestCase
         $this->assertEquals(1000000.0 + 120000.0, $result['cost_summary']['total']);
     }
 
+    public function test_monthly_employee_day_deduction_includes_daily_transport_allowance(): void
+    {
+        $this->setCompanyTransportAllowance(249095);
+        $employee = $this->makeMonthlyEmployee(
+            1750905,
+            7959,
+            receivesTransportAllowance: true,
+            normalDayValue: 58363,
+        );
+
+        $withoutDeduction = $this->action->execute(
+            $employee->id,
+            Carbon::parse('2026-06-01'),
+            Carbon::parse('2026-06-15'),
+        );
+        $withDeduction = $this->action->execute(
+            $employee->id,
+            Carbon::parse('2026-06-01'),
+            Carbon::parse('2026-06-15'),
+            deductedDays: 1,
+        );
+
+        $cost = $withDeduction['cost_summary'];
+
+        $this->assertEquals(58363.0, $cost['salary_day_deduction_value']);
+        $this->assertEquals(8303.17, $cost['transport_day_deduction_value']);
+        $this->assertEquals(66666.17, $cost['day_deduction_value']);
+        $this->assertEquals(66666.17, $cost['day_deduction']);
+        $this->assertEquals($withoutDeduction['cost_summary']['total'], $cost['total']);
+        $this->assertEquals($withoutDeduction['cost_summary']['social_security_base'], $cost['social_security_base']);
+        $this->assertEquals($withoutDeduction['cost_summary']['health_deduction'], $cost['health_deduction']);
+        $this->assertEquals($withoutDeduction['cost_summary']['pension_deduction'], $cost['pension_deduction']);
+        $this->assertEquals($withoutDeduction['cost_summary']['net_pay'], $cost['net_pay']);
+        $this->assertEquals($cost['net_pay'] - 66666.17, $cost['final_pay']);
+    }
+
+    public function test_day_deduction_omits_transport_for_ineligible_employees(): void
+    {
+        $this->setCompanyTransportAllowance(249095);
+        $monthlyEmployee = $this->makeMonthlyEmployee(
+            1750905,
+            7959,
+            receivesTransportAllowance: false,
+            normalDayValue: 58363,
+        );
+        $this->employee->update(['normal_day_value' => 58363]);
+
+        $monthly = $this->action->execute(
+            $monthlyEmployee->id,
+            Carbon::parse('2026-06-01'),
+            Carbon::parse('2026-06-15'),
+            deductedDays: 1,
+        );
+        $hourly = $this->action->execute(
+            $this->employee->id,
+            Carbon::parse('2026-06-01'),
+            Carbon::parse('2026-06-15'),
+            deductedDays: 1,
+        );
+
+        $this->assertEquals(0.0, $monthly['cost_summary']['transport_day_deduction_value']);
+        $this->assertEquals(58363.0, $monthly['cost_summary']['day_deduction']);
+        $this->assertEquals(0.0, $hourly['cost_summary']['transport_day_deduction_value']);
+        $this->assertEquals(58363.0, $hourly['cost_summary']['day_deduction']);
+    }
+
+    public function test_custom_range_uses_same_daily_transport_deduction_value(): void
+    {
+        $this->setCompanyTransportAllowance(249095);
+        $employee = $this->makeMonthlyEmployee(
+            1750905,
+            7959,
+            receivesTransportAllowance: true,
+            normalDayValue: 58363,
+        );
+
+        $result = $this->action->execute(
+            $employee->id,
+            Carbon::parse('2026-06-08'),
+            Carbon::parse('2026-06-15'),
+            deductedDays: 1,
+        );
+
+        $this->assertEquals(8303.17, $result['cost_summary']['transport_day_deduction_value']);
+        $this->assertEquals(66666.17, $result['cost_summary']['day_deduction']);
+    }
+
     public function test_monthly_employee_with_flag_off_gets_no_transport_allowance(): void
     {
         $this->setCompanyTransportAllowance(240000);
@@ -1029,7 +1116,7 @@ class GenerateEmployeeReportTest extends TestCase
             ->update(['transport_allowance' => $value]);
     }
 
-    private function makeMonthlyEmployee(float $monthlyBaseSalary, float $hourlyRate, bool $receivesTransportAllowance = false): Employee
+    private function makeMonthlyEmployee(float $monthlyBaseSalary, float $hourlyRate, bool $receivesTransportAllowance = false, float $normalDayValue = 0.0): Employee
     {
         $user = User::factory()->create(['company_id' => $this->company->id]);
         $user->assignRole('employee');
@@ -1043,6 +1130,7 @@ class GenerateEmployeeReportTest extends TestCase
             'monthly_base_salary' => $monthlyBaseSalary,
             'hourly_rate' => $hourlyRate,
             'receives_transport_allowance' => $receivesTransportAllowance,
+            'normal_day_value' => $normalDayValue,
         ]);
     }
 

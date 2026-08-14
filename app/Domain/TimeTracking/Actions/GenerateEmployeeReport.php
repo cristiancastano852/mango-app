@@ -97,6 +97,9 @@ class GenerateEmployeeReport
         $transportAllowance = $salaryType === 'monthly' && $employee->receives_transport_allowance
             ? $this->baseSalaryCalculator->execute((float) $rules->transport_allowance, $startDate, $endDate)
             : 0.0;
+        $transportDeductionDayValue = $salaryType === 'monthly' && $employee->receives_transport_allowance
+            ? round((float) $rules->transport_allowance / max(1, (int) config('payroll.commercial_month_days')), 2)
+            : 0.0;
 
         $costSummary = $this->costCalculator->execute(
             (float) $employee->hourly_rate,
@@ -143,6 +146,7 @@ class GenerateEmployeeReport
             $nightWindowHours,
             $deductedDays,
             (float) $employee->normal_day_value,
+            $transportDeductionDayValue,
         );
 
         return [
