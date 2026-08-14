@@ -6,6 +6,7 @@ use App\Domain\Company\Models\Company;
 use App\Domain\Company\Models\SurchargeRule;
 use App\Domain\Employee\Models\Employee;
 use App\Domain\Employee\Models\EmployeeAdjustment;
+use App\Domain\Employee\Models\EmployeePayrollCharge;
 use App\Domain\Organization\Models\Department;
 use App\Domain\TimeTracking\Actions\GenerateEmployeeReport;
 use App\Domain\TimeTracking\Models\TimeEntry;
@@ -551,6 +552,68 @@ class ReportExportTest extends TestCase
             ->map(fn ($row) => $row[0] ?? '');
 
         $this->assertFalse($labels->contains('TOTAL A PAGAR'));
+    }
+
+    public function test_employee_excel_summarizes_payroll_charges_and_adds_movements_sheet(): void
+    {
+        EmployeePayrollCharge::factory()->forEmployee($this->employee)->productPurchase()->create([
+            'business_date' => now()->toDateString(),
+            'amount' => 25000,
+            'description' => 'Almuerzo',
+        ]);
+        EmployeePayrollCharge::factory()->forEmployee($this->employee)->loan()->create([
+            'business_date' => now()->toDateString(),
+            'amount' => 100000,
+        ]);
+        EmployeePayrollCharge::factory()->forEmployee($this->employee)->voided()->create([
+            'business_date' => now()->toDateString(),
+            'amount' => 300000,
+            'void_reason' => 'Prueba anulada',
+        ]);
+
+        $report = app(GenerateEmployeeReport::class)->execute(
+            $this->employee->id,
+            now()->startOfMonth(),
+            now()->endOfMonth(),
+        );
+        $sheets = (new EmployeeReportExport($report))->sheets();
+        $summaryRow = collect($sheets[0]->array())
+            ->first(fn (array $row): bool => str_starts_with($row[0] ?? '', 'Compras y préstamos (2)'));
+
+        $this->assertCount(3, $sheets);
+        $this->assertSame('Detalle Diario', $sheets[1]->title());
+        $this->assertSame('Movimientos', $sheets[2]->title());
+        $this->assertNotNull($summaryRow);
+        $this->assertEquals(-125000.0, $summaryRow[3]);
+        $this->assertCount(3, $sheets[2]->array());
+        $this->assertEquals($report['cost_summary']['final_pay'], collect($sheets[0]->array())->firstWhere(0, 'TOTAL A PAGAR')[3]);
+    }
+
+    public function test_employee_pdf_includes_payroll_charge_summary_and_audit_detail(): void
+    {
+        EmployeePayrollCharge::factory()->forEmployee($this->employee)->productPurchase()->create([
+            'business_date' => now()->toDateString(),
+            'amount' => 25000,
+            'description' => 'Almuerzo',
+        ]);
+        EmployeePayrollCharge::factory()->forEmployee($this->employee)->voided()->create([
+            'business_date' => now()->toDateString(),
+            'amount' => 300000,
+            'void_reason' => 'Prueba anulada',
+        ]);
+
+        $report = app(GenerateEmployeeReport::class)->execute(
+            $this->employee->id,
+            now()->startOfMonth(),
+            now()->endOfMonth(),
+        );
+        $html = view('exports.employee-report', ['report' => $report])->render();
+
+        $this->assertStringContainsString('Compras y préstamos (1)', $html);
+        $this->assertStringContainsString('Movimientos del periodo', $html);
+        $this->assertStringContainsString('Almuerzo', $html);
+        $this->assertStringContainsString('Prueba anulada', $html);
+        $this->assertStringContainsString('TOTAL A PAGAR', $html);
     }
 
     // --- Employee PDF ---

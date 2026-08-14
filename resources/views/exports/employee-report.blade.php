@@ -310,7 +310,8 @@
                         <td class="text-right">-${{ number_format($report['cost_summary']['pension_deduction'], 0, ',', '.') }}</td>
                     </tr>
                     @php($deductedDays = (int) ($report['cost_summary']['deducted_days'] ?? 0))
-                    @php($hasFinalAdjustments = ! empty($report['adjustments']) || $deductedDays > 0)
+                    @php($payrollChargeCount = (int) ($report['cost_summary']['payroll_charge_count'] ?? 0))
+                    @php($hasFinalAdjustments = ! empty($report['adjustments']) || $deductedDays > 0 || $payrollChargeCount > 0)
                     <tr class="@unless($hasFinalAdjustments) total-row @endunless">
                         <td colspan="3">NETO A PAGAR</td>
                         <td class="text-right">${{ number_format($report['cost_summary']['net_pay'], 0, ',', '.') }}</td>
@@ -333,6 +334,18 @@
                         <td class="text-right">-${{ number_format($report['cost_summary']['day_deduction'], 0, ',', '.') }}</td>
                     </tr>
                     @endif
+                    @if($payrollChargeCount > 0)
+                    <tr>
+                        <td colspan="3">
+                            Compras y préstamos ({{ $payrollChargeCount }})
+                            <br><span style="font-size: 9px; color: #6b7280;">
+                                Productos: {{ $report['cost_summary']['payroll_charge_product_purchase_count'] ?? 0 }} · ${{ number_format($report['cost_summary']['payroll_charge_product_purchase_total'] ?? 0, 0, ',', '.') }}
+                                | Préstamos: {{ $report['cost_summary']['payroll_charge_loan_count'] ?? 0 }} · ${{ number_format($report['cost_summary']['payroll_charge_loan_total'] ?? 0, 0, ',', '.') }}
+                            </span>
+                        </td>
+                        <td class="text-right">-${{ number_format($report['cost_summary']['payroll_charge_total'], 0, ',', '.') }}</td>
+                    </tr>
+                    @endif
                     @if($hasFinalAdjustments)
                     <tr class="total-row">
                         <td colspan="3">TOTAL A PAGAR</td>
@@ -342,6 +355,39 @@
                 </tbody>
             </table>
         </div>
+
+        @if(!empty($report['payroll_charges']))
+        <div class="section">
+            <div class="section-title">Movimientos del periodo</div>
+            <table class="data">
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Categoría</th>
+                        <th>Descripción</th>
+                        <th>Estado</th>
+                        <th class="text-right">Monto</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach($report['payroll_charges'] as $charge)
+                    <tr @if($charge['status'] === 'Voided') style="color: #6b7280; text-decoration: line-through;" @endif>
+                        <td>{{ $charge['business_date'] }}</td>
+                        <td>{{ $charge['category'] === 'ProductPurchase' ? 'Compra de producto' : 'Préstamo/adelanto' }}</td>
+                        <td>
+                            {{ $charge['description'] ?: 'Sin detalle' }}
+                            @if($charge['status'] === 'Voided' && $charge['void_reason'])
+                                <br><span style="font-size: 9px;">Motivo: {{ $charge['void_reason'] }}</span>
+                            @endif
+                        </td>
+                        <td>{{ $charge['status'] === 'Active' ? 'Activo' : 'Anulado' }}</td>
+                        <td class="text-right">${{ number_format($charge['amount'], 0, ',', '.') }}</td>
+                    </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+        @endif
 
         {{-- Pausas --}}
         @if(!empty($report['breaks_by_type']))

@@ -44,6 +44,8 @@ import type { BreadcrumbItem, DailyWorkDay } from '@/types';
 import DateRangeFilter from './partials/DateRangeFilter.vue';
 import OvertimePaymentToggle from './partials/OvertimePaymentToggle.vue';
 import ReportAdjustments from './partials/ReportAdjustments.vue';
+import ReportPayrollCharges from './partials/ReportPayrollCharges.vue';
+import type { PayrollCharge } from './partials/ReportPayrollCharges.vue';
 
 type CostDetail = {
     type: string;
@@ -130,6 +132,12 @@ type Report = {
         salary_day_deduction: number;
         transport_day_deduction: number;
         day_deduction: number;
+        payroll_charge_total: number;
+        payroll_charge_count: number;
+        payroll_charge_product_purchase_total: number;
+        payroll_charge_product_purchase_count: number;
+        payroll_charge_loan_total: number;
+        payroll_charge_loan_count: number;
         final_pay: number;
         salary_type: string;
         pay_overtime: boolean;
@@ -152,6 +160,7 @@ type Report = {
     };
     daily_breakdown: DailyWorkDay[];
     adjustments: Adjustment[];
+    payroll_charges: PayrollCharge[];
     period: { start: string; end: string };
     overtime_settlement: {
         mode: string;
@@ -209,11 +218,12 @@ const isMonthly = computed(
     () => props.report.cost_summary.salary_type === 'monthly',
 );
 
-// Hay algo que mostrar si trabajó días o si tiene salario base (mensual con 0 turnos igual cobra base).
+// Los movimientos financieros también mantienen visible el reporte para auditoría.
 const hasReportData = computed(
     () =>
         props.report.totals.days_worked > 0 ||
-        (props.report.cost_summary.base ?? 0) > 0,
+        (props.report.cost_summary.base ?? 0) > 0 ||
+        props.report.payroll_charges.length > 0,
 );
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -1608,9 +1618,69 @@ function hourTypeLabel(type: string): string {
                                     </tr>
                                     <tr
                                         v-if="
+                                            report.cost_summary
+                                                .payroll_charge_count > 0
+                                        "
+                                        class="text-red-600"
+                                    >
+                                        <td colspan="3">
+                                            {{
+                                                t(
+                                                    'reports.payroll_charges.summary',
+                                                    {
+                                                        count: report
+                                                            .cost_summary
+                                                            .payroll_charge_count,
+                                                    },
+                                                )
+                                            }}
+                                            <span
+                                                class="block text-xs font-normal text-muted-foreground"
+                                            >
+                                                {{
+                                                    t(
+                                                        'reports.payroll_charges.breakdown',
+                                                        {
+                                                            products:
+                                                                report
+                                                                    .cost_summary
+                                                                    .payroll_charge_product_purchase_count,
+                                                            productTotal:
+                                                                formatCurrency(
+                                                                    report
+                                                                        .cost_summary
+                                                                        .payroll_charge_product_purchase_total,
+                                                                ),
+                                                            loans: report
+                                                                .cost_summary
+                                                                .payroll_charge_loan_count,
+                                                            loanTotal:
+                                                                formatCurrency(
+                                                                    report
+                                                                        .cost_summary
+                                                                        .payroll_charge_loan_total,
+                                                                ),
+                                                        },
+                                                    )
+                                                }}
+                                            </span>
+                                        </td>
+                                        <td class="text-right">
+                                            -{{
+                                                formatCurrency(
+                                                    report.cost_summary
+                                                        .payroll_charge_total,
+                                                )
+                                            }}
+                                        </td>
+                                    </tr>
+                                    <tr
+                                        v-if="
                                             report.adjustments.length > 0 ||
                                             report.cost_summary.deducted_days >
-                                                0
+                                                0 ||
+                                            report.cost_summary
+                                                .payroll_charge_count > 0
                                         "
                                         class="border-t text-base font-bold"
                                         :class="{
@@ -1642,7 +1712,7 @@ function hourTypeLabel(type: string): string {
                                         >
                                             {{
                                                 t(
-                                                    'reports.day_deduction.negative_warning',
+                                                    'reports.costs.negative_final_warning',
                                                 )
                                             }}
                                         </td>
@@ -1671,6 +1741,11 @@ function hourTypeLabel(type: string): string {
                         />
                     </CardContent>
                 </Card>
+
+                <ReportPayrollCharges
+                    :employee-id="filters.employee_id"
+                    :charges="report.payroll_charges"
+                />
 
                 <!-- Detalle diario del período -->
                 <DailyWorkTable

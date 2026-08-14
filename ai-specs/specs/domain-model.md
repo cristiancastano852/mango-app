@@ -8,9 +8,9 @@
 - Controllers: Settings/HolidayController, Settings/SurchargeRuleController, Settings/CompanyProfileController, Settings/CompanySettingsController (admin-only)
 
 ## Employee (app/Domain/Employee/)
-- Models: Employee, EmployeeAdjustment (ajustes de nómina: Bonus/Deduction por empleado y fecha; se aplican en el reporte después del neto)
-- Enums: AdjustmentType (Bonus | Deduction; sign() = +1/-1)
-- Actions: CreateEmployee (with default schedule fallback from company settings), UpdateEmployee, DeleteEmployee (si existen), SaveEmployeeAdjustment y DeleteEmployeeAdjustment (CRUD de ajustes de nómina)
+- Models: Employee, EmployeeAdjustment (ajustes manuales Bonus/Deduction), EmployeePayrollCharge (compras/préstamos inmutables originados en quiosco; se anulan con auditoría y se aplican después del neto)
+- Enums: AdjustmentType (Bonus | Deduction; sign() = +1/-1), PayrollChargeCategory (ProductPurchase | Loan), PayrollChargeSource (Kiosk), PayrollChargeStatus (Active | Voided)
+- Actions: CreateEmployee (with default schedule fallback from company settings), UpdateEmployee, DeleteEmployee (si existen), SaveEmployeeAdjustment y DeleteEmployeeAdjustment (CRUD de ajustes de nómina); las Actions de cargos crean idempotentemente y anulan sin eliminar el hecho original
 
 ## TimeTracking (app/Domain/TimeTracking/)
 - Actions (clock): ClockIn, ClockOut, StartBreak, EndBreak, AdminClockIn

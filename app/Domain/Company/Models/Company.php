@@ -3,6 +3,7 @@
 namespace App\Domain\Company\Models;
 
 use App\Domain\Employee\Models\Employee;
+use App\Domain\Employee\Models\EmployeePayrollCharge;
 use App\Domain\Organization\Models\Department;
 use App\Domain\Organization\Models\Location;
 use App\Domain\Organization\Models\Position;
@@ -47,6 +48,11 @@ class Company extends Model
     public function employees(): HasMany
     {
         return $this->hasMany(Employee::class);
+    }
+
+    public function payrollCharges(): HasMany
+    {
+        return $this->hasMany(EmployeePayrollCharge::class);
     }
 
     public function departments(): HasMany

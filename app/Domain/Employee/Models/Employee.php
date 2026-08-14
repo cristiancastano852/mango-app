@@ -94,4 +94,9 @@ class Employee extends Model
     {
         return $this->hasMany(EmployeeAdjustment::class);
     }
+
+    public function payrollCharges(): HasMany
+    {
+        return $this->hasMany(EmployeePayrollCharge::class);
+    }
 }

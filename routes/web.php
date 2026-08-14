@@ -7,6 +7,7 @@ use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EmployeeAdjustmentController;
 use App\Http\Controllers\EmployeeController;
+use App\Http\Controllers\EmployeePayrollChargeController;
 use App\Http\Controllers\KioskController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\Onboarding\OnboardingBreakTypesController;
@@ -27,6 +28,9 @@ Route::get('/pricing', fn () => redirect('/#pricing'))->name('pricing');
 Route::prefix('kiosk')->name('kiosk.')->middleware('tenant')->group(function () {
     Route::get('/', [KioskController::class, 'index'])->name('index');
     Route::post('/reset', [KioskController::class, 'reset'])->name('reset');
+    Route::post('/payroll-charges', [KioskController::class, 'storePayrollCharge'])
+        ->middleware('throttle:kiosk-payroll-charge')
+        ->name('payroll-charges.store');
     Route::middleware('throttle:10,1')->group(function () {
         Route::post('/lookup', [KioskController::class, 'lookup'])->name('lookup');
         Route::post('/clock-in', [KioskController::class, 'clockIn'])->name('clock-in');
@@ -55,6 +59,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('employees/{employee}/adjustments', [EmployeeAdjustmentController::class, 'store'])->name('employees.adjustments.store');
         Route::put('employees/{employee}/adjustments/{adjustment}', [EmployeeAdjustmentController::class, 'update'])->scopeBindings()->name('employees.adjustments.update');
         Route::delete('employees/{employee}/adjustments/{adjustment}', [EmployeeAdjustmentController::class, 'destroy'])->scopeBindings()->name('employees.adjustments.destroy');
+        Route::patch(
+            'employees/{employee}/payroll-charges/{payrollCharge:public_uuid}/void',
+            [EmployeePayrollChargeController::class, 'voidCharge'],
+        )->scopeBindings()->name('employees.payroll-charges.void');
         // TODO: Schedules feature temporarily disabled (hidden from UI) — remove this comment when resuming
         Route::resource('schedules', SchedulesController::class);
         Route::get('calendar', [CalendarController::class, 'index'])->name('calendar.index');

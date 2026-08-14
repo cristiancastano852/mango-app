@@ -122,6 +122,18 @@
 - indexes: (company_id, employee_id, date)
 - Se aplican en el reporte individual DESPUÉS del neto a pagar (no afectan la base de seguridad social): final_pay = net_pay + Σ Bonus − Σ Deduction. Monto manual por periodo (sin saldo acumulado).
 
+## employee_payroll_charges
+- id, public_uuid (UUID unique), submission_uuid (UUID unique de idempotencia)
+- company_id → companies y employee_id → employees con borrado restringido para conservar auditoría
+- category (string) — `ProductPurchase` | `Loan`
+- amount (decimal 12,2, positivo), description (string nullable)
+- business_date (date local de empresa) — determina la quincena; occurred_at (timestamp) — instante exacto
+- source (string, default `Kiosk`), status (string, default `Active`: `Active` | `Voided`)
+- voided_by (nullable → users), voided_at (timestamp nullable), void_reason (string nullable), timestamps
+- indexes: unique(public_uuid), unique(submission_uuid), (company_id, employee_id, status, business_date), (company_id, status, business_date)
+- Los campos financieros originales son inmutables y no se eliminan físicamente. `Voided` conserva auditoría y deja de afectar el reporte.
+- Los cargos se aplican completos DESPUÉS del neto, separados de `employee_adjustments`, y no afectan IBC, salud ni pensión.
+
 ## holidays
 - id, company_id → companies, name, date (date)
 - is_recurring (boolean default false), country (default: CO)

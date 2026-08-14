@@ -901,6 +901,36 @@ class CalculateReportCostsTest extends TestCase
         $this->assertEquals($result['net_pay'], $result['final_pay']);
     }
 
+    public function test_payroll_charges_apply_after_net_pay_without_touching_security(): void
+    {
+        $result = $this->calculator->execute(10000, [
+            'regular_hours' => 10.0,
+        ], $this->rules,
+            socialSecurity: self::SS,
+            adjustments: ['bonus_total' => 100000, 'deduction_total' => 50000],
+            deductedDays: 1,
+            deductionDayValue: 20000,
+            payrollChargeTotal: 125000,
+        );
+
+        $this->assertEquals(100000.0, $result['total']);
+        $this->assertEquals(100000.0, $result['social_security_base']);
+        $this->assertEquals(4000.0, $result['health_deduction']);
+        $this->assertEquals(4000.0, $result['pension_deduction']);
+        $this->assertEquals(92000.0, $result['net_pay']);
+        $this->assertEquals(125000.0, $result['payroll_charge_total']);
+        $this->assertEquals(-3000.0, $result['final_pay']);
+    }
+
+    public function test_payroll_charges_can_make_final_pay_negative(): void
+    {
+        $result = $this->calculator->execute(10000, [
+            'regular_hours' => 1.0,
+        ], $this->rules, payrollChargeTotal: 25000);
+
+        $this->assertEquals(-15000.0, $result['final_pay']);
+    }
+
     // ──────────────────────────────────────────────────────────────────────────
     // Descuento por días: resta plana post-neto, no toca el IBC.
     // ──────────────────────────────────────────────────────────────────────────

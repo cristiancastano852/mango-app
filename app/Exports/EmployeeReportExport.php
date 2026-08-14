@@ -20,6 +20,7 @@ class EmployeeReportExport implements WithMultipleSheets
         return [
             new EmployeeReportSummarySheet($this->report),
             new EmployeeReportDailySheet($this->report),
+            new EmployeeReportPayrollChargesSheet($this->report),
         ];
     }
 }
@@ -216,7 +217,18 @@ class EmployeeReportSummarySheet implements FromArray, ShouldAutoSize, WithHeadi
             $rows[] = [$label.')', '', '', -$dayDeduction];
         }
 
-        if (! empty($adjustments) || $deductedDays > 0) {
+        $payrollChargeTotal = (float) ($costs['payroll_charge_total'] ?? 0);
+        $payrollChargeCount = (int) ($costs['payroll_charge_count'] ?? 0);
+        if ($payrollChargeCount > 0) {
+            $productCount = (int) ($costs['payroll_charge_product_purchase_count'] ?? 0);
+            $productTotal = (float) ($costs['payroll_charge_product_purchase_total'] ?? 0);
+            $loanCount = (int) ($costs['payroll_charge_loan_count'] ?? 0);
+            $loanTotal = (float) ($costs['payroll_charge_loan_total'] ?? 0);
+            $label = "Compras y préstamos ({$payrollChargeCount}) · Productos: {$productCount} / {$productTotal} · Préstamos: {$loanCount} / {$loanTotal}";
+            $rows[] = [$label, '', '', -$payrollChargeTotal];
+        }
+
+        if (! empty($adjustments) || $deductedDays > 0 || $payrollChargeCount > 0) {
             $rows[] = ['TOTAL A PAGAR', '', '', $costs['final_pay']];
         }
 
@@ -346,6 +358,53 @@ class EmployeeReportDailySheet implements FromArray, ShouldAutoSize, WithHeading
             $day['overtime_day_holiday_hours'],
             $day['overtime_night_holiday_hours'],
         ], array_values($finishedDays));
+    }
+
+    public function styles(Worksheet $sheet): array
+    {
+        return [
+            1 => ['font' => ['bold' => true]],
+        ];
+    }
+}
+
+class EmployeeReportPayrollChargesSheet implements FromArray, ShouldAutoSize, WithHeadings, WithStyles, WithTitle
+{
+    public function __construct(private array $report) {}
+
+    public function title(): string
+    {
+        return 'Movimientos';
+    }
+
+    public function headings(): array
+    {
+        return [
+            'Fecha',
+            'Hora',
+            'Categoría',
+            'Descripción',
+            'Monto',
+            'Estado',
+            'Anulado por',
+            'Fecha de anulación',
+            'Motivo',
+        ];
+    }
+
+    public function array(): array
+    {
+        return array_map(fn (array $charge): array => [
+            $charge['business_date'],
+            Carbon::parse($charge['occurred_at'])->format('g:i A'),
+            $charge['category'] === 'ProductPurchase' ? 'Compra de producto' : 'Préstamo/adelanto',
+            $charge['description'] ?? '',
+            $charge['amount'],
+            $charge['status'] === 'Active' ? 'Activo' : 'Anulado',
+            $charge['voided_by']['name'] ?? '',
+            isset($charge['voided_at']) ? Carbon::parse($charge['voided_at'])->format('Y-m-d g:i A') : '',
+            $charge['void_reason'] ?? '',
+        ], $this->report['payroll_charges'] ?? []);
     }
 
     public function styles(Worksheet $sheet): array
