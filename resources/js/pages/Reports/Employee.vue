@@ -124,7 +124,11 @@ type Report = {
         bonus_total: number;
         deduction_total: number;
         deducted_days: number;
+        salary_day_deduction_value: number;
+        transport_day_deduction_value: number;
         day_deduction_value: number;
+        salary_day_deduction: number;
+        transport_day_deduction: number;
         day_deduction: number;
         final_pay: number;
         salary_type: string;
@@ -917,6 +921,26 @@ function hourTypeLabel(type: string): string {
                                           )
                                 }}
                             </span>
+                            <span
+                                v-if="
+                                    report.cost_summary
+                                        .transport_day_deduction_value > 0
+                                "
+                                class="text-xs text-muted-foreground"
+                            >
+                                {{
+                                    t('reports.day_deduction.breakdown', {
+                                        salary: formatCurrency(
+                                            report.cost_summary
+                                                .salary_day_deduction_value,
+                                        ),
+                                        transport: formatCurrency(
+                                            report.cost_summary
+                                                .transport_day_deduction_value,
+                                        ),
+                                    })
+                                }}
+                            </span>
                         </div>
                         <input
                             type="number"
@@ -1545,6 +1569,33 @@ function hourTypeLabel(type: string): string {
                                                         .day_deduction_value,
                                                 )
                                             }})
+                                            <span
+                                                v-if="
+                                                    report.cost_summary
+                                                        .transport_day_deduction_value >
+                                                    0
+                                                "
+                                                class="block text-xs font-normal text-muted-foreground"
+                                            >
+                                                {{
+                                                    t(
+                                                        'reports.day_deduction.breakdown',
+                                                        {
+                                                            salary: formatCurrency(
+                                                                report
+                                                                    .cost_summary
+                                                                    .salary_day_deduction_value,
+                                                            ),
+                                                            transport:
+                                                                formatCurrency(
+                                                                    report
+                                                                        .cost_summary
+                                                                        .transport_day_deduction_value,
+                                                                ),
+                                                        },
+                                                    )
+                                                }}
+                                            </span>
                                         </td>
                                         <td class="text-right">
                                             -{{

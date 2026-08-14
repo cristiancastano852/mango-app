@@ -522,6 +522,7 @@
             "label": "Descontar días",
             "hint": "Descuenta {amount}",
             "empty_hint": "Valor por día: {value}",
+            "breakdown": "Por día: salario {salary} + auxilio {transport}",
             "negative_warning": "El descuento supera el neto: el total a pagar quedó en cero o negativo."
         }
     },

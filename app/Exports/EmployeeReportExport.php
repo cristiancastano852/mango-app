@@ -208,7 +208,12 @@ class EmployeeReportSummarySheet implements FromArray, ShouldAutoSize, WithHeadi
         $deductedDays = (int) ($costs['deducted_days'] ?? 0);
         $dayDeduction = (float) ($costs['day_deduction'] ?? 0);
         if ($deductedDays > 0) {
-            $rows[] = ['Descuento por días ('.$deductedDays.' × '.$costs['day_deduction_value'].')', '', '', -$dayDeduction];
+            $label = 'Descuento por días ('.$deductedDays.' × '.$costs['day_deduction_value'];
+            if (($costs['transport_day_deduction_value'] ?? 0) > 0) {
+                $label .= '; salario '.$costs['salary_day_deduction_value'].' + auxilio '.$costs['transport_day_deduction_value'];
+            }
+
+            $rows[] = [$label.')', '', '', -$dayDeduction];
         }
 
         if (! empty($adjustments) || $deductedDays > 0) {

@@ -522,6 +522,7 @@
             "label": "Deduct days",
             "hint": "Deducts {amount}",
             "empty_hint": "Value per day: {value}",
+            "breakdown": "Per day: salary {salary} + allowance {transport}",
             "negative_warning": "The deduction exceeds net pay: the total to pay is zero or negative."
         }
     },
