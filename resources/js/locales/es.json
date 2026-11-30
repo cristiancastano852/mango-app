@@ -720,6 +720,7 @@
             "description": "Ajusta los tiempos de entrada/salida. Esta acción quedará registrada.",
             "clock_in": "Hora de Entrada",
             "clock_out": "Hora de Salida",
+            "open_shift_clock_out_hint": "Deja la salida vacía para corregir la entrada sin cerrar el turno.",
             "edit_reason": "Motivo de la edición",
             "reason_placeholder": "Explica por qué se está modificando este registro...",
             "employee": "Empleado",

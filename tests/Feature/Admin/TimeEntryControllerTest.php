@@ -4,6 +4,7 @@ namespace Tests\Feature\Admin;
 
 use App\Domain\Company\Models\Company;
 use App\Domain\Employee\Models\Employee;
+use App\Domain\TimeTracking\Actions\ClockOut;
 use App\Domain\TimeTracking\Models\BreakEntry;
 use App\Domain\TimeTracking\Models\BreakType;
 use App\Domain\TimeTracking\Models\TimeEntry;
@@ -315,6 +316,38 @@ class TimeEntryControllerTest extends TestCase
         $this->assertNotNull($entry->edit_reason);
         $this->assertEquals($this->adminUser->id, $entry->edited_by);
         $this->assertEquals('edited', $entry->status);
+    }
+
+    public function test_admin_can_correct_clock_in_without_closing_an_open_shift(): void
+    {
+        $entry = TimeEntry::create([
+            'employee_id' => $this->employee->id,
+            'company_id' => $this->company->id,
+            'date' => '2026-06-01',
+            'clock_in' => '2026-06-01 13:30:00',
+            'status' => 'pending',
+        ]);
+
+        $this->actingAs($this->adminUser)
+            ->put(route('admin.time-entries.update', $entry), [
+                'clock_in' => '2026-06-01T13:00',
+                'clock_out' => '',
+                'edit_reason' => 'Internet outage at the worksite',
+            ])->assertRedirect(route('admin.time-entries.index'));
+
+        $entry->refresh();
+        $this->assertSame('13:00', $entry->clock_in->format('H:i'));
+        $this->assertNull($entry->clock_out);
+        $this->assertSame('pending', $entry->status);
+        $this->assertEquals($this->adminUser->id, $entry->edited_by);
+        $this->assertSame('Internet outage at the worksite', $entry->edit_reason);
+        $this->assertCount(0, $entry->breaks);
+
+        $this->travelTo(Carbon::parse('2026-06-01 17:00:00'));
+        $closed = app(ClockOut::class)->execute($entry);
+        $this->assertSame('17:00', $closed->clock_out->format('H:i'));
+        $this->assertEquals(4, $closed->gross_hours);
+        $this->assertEquals(4, $closed->net_hours);
     }
 
     public function test_update_requires_edit_reason(): void
