@@ -191,6 +191,9 @@ function isPaidType(typeId: string) {
                         <div class="flex flex-col gap-1.5">
                             <Label for="clock_out">{{ t('time_entries.edit.clock_out') }}</Label>
                             <Input id="clock_out" v-model="form.clock_out" type="datetime-local" />
+                            <p v-if="!entry.clock_out" class="text-muted-foreground text-sm">
+                                {{ t('time_entries.edit.open_shift_clock_out_hint') }}
+                            </p>
                             <p v-if="form.errors.clock_out" class="text-destructive text-sm">
                                 {{ form.errors.clock_out }}
                             </p>

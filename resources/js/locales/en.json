@@ -720,6 +720,7 @@
             "description": "Adjust clock-in/out times. This action will be logged.",
             "clock_in": "Clock In",
             "clock_out": "Clock Out",
+            "open_shift_clock_out_hint": "Leave clock-out blank to correct clock-in without closing the shift.",
             "edit_reason": "Reason for edit",
             "reason_placeholder": "Explain why this entry is being modified...",
             "employee": "Employee",

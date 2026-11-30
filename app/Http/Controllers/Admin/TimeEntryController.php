@@ -137,12 +137,15 @@ class TimeEntryController extends Controller
     ): RedirectResponse {
         $validated = $request->validated();
 
-        $timeEntry->update([
-            'clock_in' => $validated['clock_in'],
-            'clock_out' => $validated['clock_out'],
-        ]);
+        $timeEntry->clock_in = $validated['clock_in'];
+        if (isset($validated['clock_out'])) {
+            $timeEntry->clock_out = $validated['clock_out'];
+        }
+        $timeEntry->edited_by = $request->user()->id;
+        $timeEntry->edit_reason = $validated['edit_reason'];
+        $timeEntry->save();
 
-        $recalculate->execute($timeEntry, $request->user(), $validated['edit_reason']);
+        $recalculate->execute($timeEntry->fresh());
 
         return redirect()->route('admin.time-entries.index')
             ->with('success', __('messages.time_entry_updated'));

@@ -21,7 +21,7 @@ class UpdateTimeEntryRequest extends FormRequest
     {
         return [
             'clock_in' => ['required', 'date'],
-            'clock_out' => ['required', 'date', 'after:clock_in'],
+            'clock_out' => [$this->route('timeEntry')->clock_out ? 'required' : 'nullable', 'date', 'after:clock_in'],
             'edit_reason' => ['required', 'string', 'max:1000'],
         ];
     }
@@ -53,7 +53,7 @@ class UpdateTimeEntryRequest extends FormRequest
             $clockIn = $this->input('clock_in');
             $clockOut = $this->input('clock_out');
 
-            if (! $clockIn instanceof Carbon || ! $clockOut instanceof Carbon) {
+            if (! $clockIn instanceof Carbon) {
                 return;
             }
 
@@ -65,8 +65,11 @@ class UpdateTimeEntryRequest extends FormRequest
 
             $hasBreakOutOfRange = $timeEntry->breaks()
                 ->where(function ($query) use ($clockIn, $clockOut) {
-                    $query->where('started_at', '<', $clockIn)
-                        ->orWhere('ended_at', '>', $clockOut);
+                    $query->where('started_at', '<', $clockIn);
+
+                    if ($clockOut) {
+                        $query->orWhere('ended_at', '>', $clockOut);
+                    }
                 })
                 ->exists();
 
